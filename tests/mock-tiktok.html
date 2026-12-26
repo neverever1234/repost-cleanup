@@ -1,0 +1,76 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><title>Mock TikTok</title>
+<style>
+body{margin:0;background:#000;color:#fff;font:16px system-ui}nav{position:fixed;inset:0 auto 0 0;width:72px;border-right:1px solid #222;padding:16px;box-sizing:border-box}
+nav a{color:#fff;display:block;margin-bottom:20px;font-size:12px}main{margin-left:72px;padding:20px}.tabrow{display:flex;border-bottom:1px solid #222;margin:16px 0 20px}
+.tabrow p{margin:0;padding:10px 30px;color:#888;cursor:pointer}.tabrow p[aria-selected=true]{color:#fff;border-bottom:2px solid #fff}
+.g{display:grid;grid-template-columns:repeat(4,1fr);gap:24px 16px}.g a{position:absolute;inset:0}.g img{width:100%;height:100%;object-fit:cover;border-radius:8px}
+[data-e2e$=-item]{position:relative;overflow:hidden}.v{position:fixed;inset:0;background:#111;z-index:3000;display:flex}.v .vid{flex:0 0 58%;background:linear-gradient(#134,#312);position:relative}
+.v aside{flex:1;padding:20px}.v button,.v aside a{display:inline-grid;place-items:center;min-width:40px;height:40px;border-radius:20px;background:#333;color:#fff;border:0;margin:4px;padding:0 10px;text-decoration:none}
+[data-e2e=browse-close]{position:absolute;top:16px;left:16px}.toast{position:fixed;top:40%;left:40%;background:#333;padding:12px;z-index:4000}.login{position:fixed;inset:20% 35%;background:#222;z-index:5000;padding:20px}
+</style>
+<nav><a href="/">Home</a><a id="me" href="/@me"><div data-e2e="nav-profile">Profile</div></a></nav>
+<main><h1 data-e2e="user-title">me</h1><button data-e2e="edit">Edit profile</button><div id="tabs"></div><div id="content"></div></main><div id="layer"></div>
+<script>
+const q = new URLSearchParams(location.search), mode = q.get('mode') ?? '', total = Number(q.get('n') ?? 5), PAGE = 8
+const calls = window.calls = { removed: [], reposted: [], liked: [], opened: [], clicks: 0, closed: 0 }
+let reposts = Array.from({ length: total }, (_, i) => ({ id: '70000000000000000' + String(i + 1).padStart(2, '0'), user: 'creator' + (i + 1), kind: i === 1 ? 'photo' : 'video', reposted: true }))
+const home = location.pathname + location.search
+if (q.get('nav') != null) document.querySelector('#me').href = q.get('nav')
+const pic = i => `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="90" height="120"><rect width="90" height="120" fill="hsl(${i * 47} 45% 38%)"/><text x="45" y="68" font-size="30" text-anchor="middle" fill="#fff">${i}</text></svg>`)}`
+let feed = [], current = null, hideTab = false, selected = 'videos', shown = 0, busy = false
+const $ = s => document.querySelector(s)
+function drawTabs() {
+  $('#tabs').innerHTML = '<div class="tabrow">' + ['videos', 'repost', 'liked'].map(t => `<p role="tab" tabindex="0" data-e2e="${t}-tab" aria-selected="${t === selected}" style="${t === 'repost' && hideTab ? 'display:none' : ''}">${t === 'repost' ? 'Reposts' : t}</p>`).join('') + '</div>'
+  document.querySelectorAll('[role=tab]').forEach(t => t.onclick = () => { hideTab = false; selected = t.dataset.e2e.replace('-tab', ''); shown = 0; drawTabs(); drawList() })
+}
+const tile = (r, i) => { const d = document.createElement('div'); d.innerHTML = `<div data-e2e="${selected === 'repost' ? 'user-repost-item' : 'user-post-item'}" tabindex="0" role="button" aria-label="Watch in full screen"><div style="padding-top:133%"><a href="/@${r.user}/${r.kind}/${r.id}" tabindex="-1"><img alt="Caption ${i + 1}" src="${pic(i + 1)}"></a></div></div>`
+  d.querySelector('a').onclick = e => { e.preventDefault(); if (e.target.tagName === 'IMG') { feed = [...reposts]; open(r) } }; return d }
+function drawList() {
+  if (selected !== 'repost') { $('#content').innerHTML = '<div class="g" data-e2e="user-post-item-list"></div>'; return }
+  if (!reposts.length) { $('#content').textContent = 'No reposts yet'; return }
+  $('#content').innerHTML = '<div id="wrap"><div class="g" id="user-repost-item-list" data-e2e="user-repost-item-list"></div></div>'
+  more()
+}
+function more() {
+  const list = $('#user-repost-item-list')
+  if (!list || busy || shown >= reposts.length) return
+  busy = true
+  const spin = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); spin.setAttribute('height', 48); $('#wrap').append(spin)
+  if (mode === 'stuck' && shown >= PAGE) return
+  setTimeout(() => { busy = false; spin.remove(); if (!list.isConnected) return; const next = reposts.slice(shown, shown + PAGE); next.forEach((r, k) => list.append(tile(r, Number(r.id.slice(-2)) - 1))); shown += next.length }, 250)
+}
+addEventListener('scroll', () => { if (innerHeight + scrollY > document.documentElement.scrollHeight - 200) more() })
+function toast(text) { const t = document.createElement('div'); t.className = 'toast'; t.textContent = text; document.body.append(t); setTimeout(() => t.remove(), 3000) }
+function label(r) { return mode === 'renamed' ? 'Undo share' : mode === 'says-repost' ? 'Repost' : r.reposted ? 'Remove repost' : 'Repost' }
+function open(r) {
+  calls.opened.push(r.id)
+  current = r
+  history.pushState(1, '', `/@${r.user}/${r.kind}/${mode === 'wrong-video' ? '7999999999999999999' : r.id}`)
+  $('#layer').innerHTML = `<div class="v" role="dialog" aria-modal="true" tabindex="0"><div class="vid" data-e2e="browse-video"><button data-e2e="browse-close" aria-label="Close">x</button>${mode === 'no-arrows' ? '' : '<button data-e2e="arrow-left" style="position:absolute;right:16px;top:45%">^</button><button data-e2e="arrow-right" style="position:absolute;right:16px;top:55%">v</button>'}</div><aside><button aria-label="Like" id="like">Like</button>
+    ${mode === 'missing' ? '' : `<a href="#" data-e2e="video-share-repost" id="rp" aria-label="${label(r)}">R</a>`}<button>Follow</button><p data-e2e="browse-video-link">https://www.tiktok.com/@${r.user}/${r.kind}/${mode === 'wrong-video' ? '7999999999999999999' : mode === 'stale-link' && calls.opened.length > 1 ? calls.opened[0] : r.id}?is_from_webapp=1</p><div data-e2e="search-comment-container"><p data-e2e="comment-level-1">Nice</p></div></aside></div>`
+  $('[data-e2e=browse-close]').onclick = close
+  const at = feed.indexOf(r)
+  const move = d => { const to = feed.includes(r) ? feed[feed.indexOf(r) + d] : feed[d > 0 ? at : at - 1]; if (to) setTimeout(() => open(to), 80) }
+  if ($('[data-e2e=arrow-right]')) { $('[data-e2e=arrow-right]').onclick = () => move(1); $('[data-e2e=arrow-left]').onclick = () => move(-1) }
+  $('#like').onclick = () => calls.liked.push(r.id)
+  if ($('#rp')) $('#rp').onclick = e => { e.preventDefault(); flip(r) }
+  if (mode === 'login' && calls.opened.length === 2) { const d = document.createElement('div'); d.className = 'login'; d.setAttribute('role', 'dialog'); d.innerHTML = 'Log in to TikTok <button id="x">Close</button>'; document.body.append(d); d.querySelector('#x').onclick = () => d.remove() }
+}
+function flip(r) {
+  calls.clicks++
+  const was = r.reposted
+  r.reposted = !was; const paint = () => $('#rp')?.setAttribute('aria-label', label(r)); paint()
+  setTimeout(() => {
+    if (mode === 'refuse') { toast('Sorry, something wrong with the server, please try again.'); setTimeout(() => { r.reposted = was; paint() }, 3000); return }
+    if (mode === 'silent-revert') { setTimeout(() => { r.reposted = was; paint() }, 3000); return }
+    if (mode === 'toast-then-revert') { toast('Repost removed'); setTimeout(() => { r.reposted = was; paint() }, 250); return }
+    if (mode === 'fake-comment') { $('[data-e2e=search-comment-container]').insertAdjacentHTML('beforeend', '<p data-e2e="comment-level-1">Repost removed</p>'); return }
+    ;(was ? calls.removed : calls.reposted).push(r.id)
+    if (was) { reposts = reposts.filter(x => x !== r); if (mode === 'feed-drops') feed = feed.filter(x => x !== r) }
+    toast(was ? 'Repost removed' : 'Reposted')
+  }, 400)
+}
+function close() { calls.closed++; hideTab = true; $('#layer').innerHTML = ''; history.pushState(1, '', home); selected = 'videos'; shown = 0; busy = false; drawTabs(); drawList() }
+addEventListener('keydown', e => { if (e.key === 'l') calls.liked.push('key') })
+setTimeout(() => { drawTabs(); drawList() }, 300)
+</script></html>

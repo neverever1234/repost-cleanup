@@ -1,0 +1,19 @@
+{
+  "Profile": { "Profile Information": { "ProfileMap": { "userName": "me" } } },
+  "Your Activity": {
+    "Like List": { "ItemFavoriteList": [ { "Date": "2020-01-01 00:00:00", "Link": "https://www.tiktokv.com/share/video/7000000000000000005/" } ] },
+    "Share History": { "ShareHistoryList": [ { "Date": "2020-01-01 00:00:00", "Link": "https://www.tiktokv.com/share/video/7000000000000000006/", "Method": "copy" } ] },
+    "Repost List": { "RepostList": [
+      { "Date": "2024-01-10 12:00:00", "Link": "https://www.tiktokv.com/share/video/7000000000000000001/" },
+      { "Date": "2024-02-10 12:00:00", "Link": "https://www.tiktok.com/@a/photo/7000000000000000002" },
+      { "Date": "2024-06-01 05:00:00", "Link": "https://www.tiktokv.com/share/video/7000000000000000003/" },
+      { "Date": "2026-01-01 00:00:00", "Link": "https://www.tiktokv.com/share/video/7000000000000000004/" },
+      { "Date": "", "Link": "https://www.tiktokv.com/share/video/7000000000000000007/" },
+      { "Link": "https://www.tiktokv.com/share/video/7000000000000000008/" },
+      { "Date": "01/02/2024", "Link": "https://www.tiktokv.com/share/video/7000000000000000009/" },
+      { "Date": "2024-01-10 12:00:00", "Link": "https://www.tiktokv.com/share/video/7000000000000000010/" },
+      { "Date": "2025-01-10 12:00:00", "Link": "https://www.tiktokv.com/share/video/7000000000000000010/" },
+      { "Date": "2024-01-10 12:00:00", "Link": "https://example.com/share/video/7000000000000000011/" }
+    ] }
+  }
+}
